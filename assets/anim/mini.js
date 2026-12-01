@@ -620,26 +620,40 @@
         txt(P(147, 104), 'energy', 6.5, 'var(--fg-2)', 'middle');
       return out;
     },
-    // Kuo and Wu, MMT 2023: the inverted Cardan gear of Fig. 4. Gear 1 (radius r, pivot OB) carries the arm; the ring gear
-    // 2 (radius 2r, pivot OA, r below OB) turns by th/2, and the point A of gear 1 that starts at OA slides along the
-    // ring's diameter PQ by 2r sin(th/2). A plain compression spring along PQ, free at th = 0, then stores k r^2 (1 - cos th),
-    // the energy the arm gives up when k = mp g L / r^2. The spring on the other side stays at its free length.
+    // Kuo and Wu, MMT 2023: the inverted Cardan gear, drawn as on its animation page (gravity.js). The inner gear (pitch
+    // radius r) is pivoted to the ground at O and carries the arm; the ring gear (radius 2r) is pivoted to the ground at Or,
+    // r below O, and turns by th/2 in the same sense. The point A of the inner gear opposite the arm, at Or when th = 0,
+    // then slides along the ring's diameter PQ: A - Or = 2r sin(th/2) along PQ. Two compression springs seated at P and Q
+    // (free length 2r) act on A; the one A moves towards stores k r^2 (1 - cos th), the energy the arm gives up when
+    // k = m g L / r^2, and the other stays at its free length. The column on the right is gravity + spring = constant.
     MMT2023: function (s) {
-      var r = 16, L = 33, OB = P(54, 55), OA = P(54, 71), th = 1.75 * Math.sin(s * 0.55), h = th / 2;
-      var A = P(OB.x + r * Math.sin(th), OB.y + r * Math.cos(th)), m = P(OB.x - L * Math.sin(th), OB.y - L * Math.cos(th));
-      var u = P(Math.cos(h), Math.sin(h)), Pe = P(OA.x - 2 * r * u.x, OA.y - 2 * r * u.y), Qe = P(OA.x + 2 * r * u.x, OA.y + 2 * r * u.y);
-      var sd = 2 * r * Math.sin(h);                                    // A's travel from OA along PQ (towards Q when > 0)
-      var out = '<circle cx="' + f(OA.x) + '" cy="' + f(OA.y) + '" r="' + f(2 * r + 2.2) + '" fill="none" stroke="var(--fg)" stroke-width="1.2"/>' +
-        '<circle cx="' + f(OA.x) + '" cy="' + f(OA.y) + '" r="' + f(2 * r) + '" fill="none" stroke="var(--fg)" stroke-width=".7" stroke-dasharray="1.2 1.6"/>';
-      out += '<circle cx="' + f(OB.x) + '" cy="' + f(OB.y) + '" r="' + r + '" fill="var(--link-fill)" fill-opacity=".45" stroke="var(--fg)" stroke-width=".9"/>' + KD.thin(Pe, Qe);
-      var nearQ = sd >= 0, endS = nearQ ? Qe : Pe, endF = nearQ ? Pe : Qe;
-      out += KD.spring(endS, A, 7, 3.2) + KD.spring(endF, OA, 7, 3.2);    // the loaded spring and the idle one at free length
-      out += '<line x1="' + f(OB.x) + '" y1="' + f(OB.y) + '" x2="' + f(OA.x) + '" y2="' + f(OA.y) + '" stroke="var(--ground)" stroke-width="4" stroke-linecap="round"/>' +   // link 0, fixed
-        KD.link(OB, m, 2.4) + KD.link(OB, A, 1.6) +
-        KD.joint(OB, 2.4) + KD.joint(OA, 2.2) + KD.disc(A, 2.6, 'var(--red)') + KD.disc(m, 5, 'var(--mass)');
-      out += txt(P(Pe.x - 3, Pe.y + 3), 'P', 7.5, 'var(--fg-2)', 'end') + txt(P(Qe.x + 3, Qe.y + 3), 'Q', 7.5, 'var(--fg-2)') +
-        KD.label(P(m.x + (th < 0 ? 7 : -17), m.y - 2), 'm', { size: 9, sub: 'p' }) + KD.label(P(A.x + u.y * 9 - 3, A.y - u.x * 9 + 3), 'A', { size: 8 });
-      return out + txt(P(154, 100), 'A slides along PQ,', 7.5, 'var(--fg)', 'end') + txt(P(154, 108), 'which turns by θ/2', 7.5, 'var(--fg-2)', 'end');
+      var r = 14, R = 2 * r, L = 34, O = P(60, 50), Or = P(O.x, O.y + r), AMP = 2.0, th = AMP * Math.sin(s * 0.5), h = th / 2;
+      var m = P(O.x + L * Math.sin(th), O.y - L * Math.cos(th)), A = P(O.x - r * Math.sin(th), O.y + r * Math.cos(th));
+      var d = P(-Math.cos(h), -Math.sin(h)), Qe = P(Or.x + R * d.x, Or.y + R * d.y), Pe = P(Or.x - R * d.x, Or.y - R * d.y);
+      function teeth(c, rad, a0, n, hh) {
+        var o = '';
+        for (var i = 0; i < n; i++) { var a = a0 + 2 * Math.PI * i / n; o += '<line x1="' + f(c.x + rad * Math.sin(a)) + '" y1="' + f(c.y - rad * Math.cos(a)) + '" x2="' + f(c.x + (rad + hh) * Math.sin(a)) + '" y2="' + f(c.y - (rad + hh) * Math.cos(a)) + '"/>'; }
+        return o;
+      }
+      var spokes = '';
+      for (var i = 0; i < 3; i++) { var a = th + 2 * Math.PI * i / 3; spokes += '<line x1="' + f(O.x + 0.35 * r * Math.sin(a)) + '" y1="' + f(O.y - 0.35 * r * Math.cos(a)) + '" x2="' + f(O.x + 0.9 * r * Math.sin(a)) + '" y2="' + f(O.y - 0.9 * r * Math.cos(a)) + '"/>'; }
+      // the ring gear, with its ground pivot at Or
+      var out = KD.ground(Or, { w: 8 }) + '<circle cx="' + f(Or.x) + '" cy="' + f(Or.y) + '" r="' + R + '" fill="none" stroke="var(--fg)" stroke-width="1.3"/>' +
+        '<g stroke="var(--fg)" stroke-width=".6">' + teeth(Or, R, h, 36, -1.8) + '</g>' + KD.joint(Or, 2.2);
+      // the diameter PQ, which turns with the ring, and the two springs on it
+      out += '<line x1="' + f(Pe.x) + '" y1="' + f(Pe.y) + '" x2="' + f(Qe.x) + '" y2="' + f(Qe.y) + '" stroke="var(--fg)" stroke-width=".7" stroke-dasharray="2.5 2"/>' +
+        KD.label(P(Pe.x - 5 * d.x, Pe.y - 5 * d.y + 3), 'P', { size: 7.5, anchor: 'middle' }) + KD.label(P(Qe.x + 5 * d.x, Qe.y + 5 * d.y + 3), 'Q', { size: 7.5, anchor: 'middle' });
+      out += KD.compSpring(Qe, A, R, 7, 2.2) + KD.compSpring(Pe, A, R, 7, 2.2);
+      // the inner gear and the arm, both on the ground pivot O
+      out += '<circle cx="' + f(O.x) + '" cy="' + f(O.y) + '" r="' + r + '" fill="var(--link-fill)" stroke="var(--fg)" stroke-width="1.3"/>' +
+        '<g stroke="var(--fg)" stroke-width=".6">' + teeth(O, r, th, 18, 1.8) + spokes + '</g>';
+      out += KD.body(O, m, 2) + KD.ground(O, { w: 7, plain: true }) + KD.disc(m, 4.5, 'var(--mass)') + KD.joint(O, 2.4) + KD.disc(A, 2.2, 'var(--mass)') +   // A, on the inner gear's pitch circle
+        KD.label(P(A.x + 4, A.y - 3), 'A', { size: 7.5 }) + KD.label(P(m.x + 6, m.y - 4), 'm', { size: 8.5 });
+      // energy: gravity (red) + springs (blue) = a constant column
+      var c0 = Math.cos(AMP), hg = 40 * (Math.cos(th) - c0) / (1 - c0), hs = 40 - hg;
+      out += bar(134, 84, hg, 8, 'var(--mass)') + bar(134, 84 - hg, hs, 8, 'var(--spring)') + '<line x1="131" y1="44" x2="145" y2="44" stroke="var(--fg)" stroke-width="1"/>' +
+        txt(P(138, 92), 'energy', 6.5, 'var(--fg-2)', 'middle');
+      return out + txt(P(154, 101), 'A slides along PQ,', 7, 'var(--fg)', 'end') + txt(P(154, 108), 'which turns by θ/2', 7, 'var(--fg-2)', 'end');
     },
     // Nguyen, Lin and Kuo, MMT 2020: the gear-spring module of Fig. 3 on one upper arm of a Delta robot. Gear 1 is fixed
     // to the base at D; gear 2 (twice its size) rolls on it as the arm turns, so its crank pin A turns at half the arm's

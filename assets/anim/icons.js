@@ -22,8 +22,7 @@
   pr.l1 = pr.g.map(function (g, i) { return dist(g, pr.k[i]); }); pr.l2 = pr.k.map(function (k, i) { return dist(k, pr.t[i]); });
   var rc = { O: P(34, 74), Q: P(126, 74), A: P(52, 40), B: P(108, 30) };
   rc.a = dist(rc.O, rc.A); rc.b = dist(rc.A, rc.B); rc.c = dist(rc.Q, rc.B); rc.al0 = Math.atan2(rc.A.y - rc.O.y, rc.A.x - rc.O.x);
-  var md = { G: P(40, 24), A: P(78, 18), B: P(104, 50), R: P(130, 78) };
-  md.ga = dist(md.G, md.A); md.ab = dist(md.A, md.B); md.rb = dist(md.R, md.B); md.ph0 = Math.atan2(md.B.y - md.R.y, md.B.x - md.R.x);
+  var md = { G1: P(26, 72), G2: P(52, 72), R: P(124, 72), p: 27, q: 50 };
   var th = { P: P(108, 82), A1: P(36, 76), B1: P(74, 58), al: 80 * Math.PI / 180 };   // a large turn, so each arc stands well clear of its chord
   th.A2 = rot(th.P, th.A1, th.al); th.B2 = rot(th.P, th.B1, th.al);
   // the crank stands nearly upright, at an acute angle to the rod, so that the angle between them, and with it the
@@ -134,16 +133,17 @@
              KD.link(O, A) + KD.link(A, B) + KD.link(Q, B) + KD.joint(O, 4.5) + KD.joint(Q, 4.5) + KD.joint(A, 3.5) + KD.joint2(B, 3.5) +
              '<path d="M70,58 A26,26 0 0 1 60,34" fill="none" stroke="var(--cable)" stroke-width="1.3"/>' + KD.arrow(P(61, 40), P(59, 32), 'var(--cable)', 1.3, 6);
     },
-    // a parallelogram arm whose instrument pivots about the remote centre of motion
+    // the double-parallelogram remote-centre-of-motion mechanism: two cranks turn about G1 and G2, whose line passes
+    // through R; two bars parallel to that line carry the instrument parallel to the cranks, so the instrument
+    // turns about R although there is no joint there
     medical: function (s) {
-      var G = md.G, ph = md.ph0 + 0.35 * Math.sin(0.7 * s), B = P(md.R.x + md.rb * Math.cos(ph), md.R.y + md.rb * Math.sin(ph));
-      var A = meet(G, md.ga, B, md.ab, md.A), C = P(G.x + B.x - A.x, G.y + B.y - A.y);
-      var u = KD.unit(B, md.R), tip = P(md.R.x + u.x * 10, md.R.y + u.y * 10);
-      return KD.ground(G, { w: 13, up: true }) +
-             KD.link(G, A) + KD.link(A, B) + KD.link(G, C) + KD.link(C, B) + KD.link(B, tip, 1.6) +
-             KD.joint(G, 4) + KD.joint(A, 3.5) + KD.joint(B, 3.5) + KD.joint(C, 3.5) +
-             '<path d="M118,86 A14,14 0 0 1 142,70" fill="none" stroke="var(--fg)" stroke-width="1" stroke-dasharray="3 2"/>' +
-             KD.disc(md.R, 3.2, 'var(--mass)') + KD.label(P(138, 88), 'RCM', { size: 9 });
+      var a = -Math.PI / 2 + 0.32 * Math.sin(0.7 * s), e = P(Math.cos(a), Math.sin(a));
+      function at(b, t) { return P(b.x + t * e.x, b.y + t * e.y); }
+      var A1 = at(md.G1, md.p), A2 = at(md.G2, md.p), A3 = at(md.R, md.p), B1 = at(md.G1, md.q), B2 = at(md.G2, md.q), B3 = at(md.R, md.q);
+      return KD.ground(md.G1, { w: 12 }) + KD.ground(md.G2, { w: 12 }) + KD.dashed(P(md.G2.x + 7, md.G2.y), P(md.R.x - 5, md.R.y)) +
+             KD.link(at(md.R, md.q + 9), at(md.R, -12), 1.6) + KD.link(md.G1, B1) + KD.link(md.G2, B2) + KD.link(A1, A3) + KD.link(B1, B3) +
+             [md.G1, md.G2, A1, A2, A3, B1, B2, B3].map(function (q) { return KD.joint(q, 3.2); }).join('') +
+             KD.disc(md.R, 3.2, 'var(--mass)') + KD.label(P(md.R.x + 9, md.R.y + 5), 'RCM', { size: 9 });
     },
     // the relative pole P12 of two positions of a link (as in his GeoGebra book): the perpendicular bisectors of the
     // chords A1A2 and B1B2 meet at P12, and the link turns from position 1 to position 2 about it, its ends on arcs

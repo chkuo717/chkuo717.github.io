@@ -72,7 +72,7 @@
     // step, a cam pair again as it turns its flat to the slot, and a prismatic pair in the narrow part, where it can only
     // slide. The red arrows show the motions each pair allows.
     structural: function (s) {
-      var R = 8.5, a = 25 * Math.PI / 180, u = P(Math.cos(a), Math.sin(a)), n = P(Math.sin(a), -Math.cos(a)), O = P(20, 22);
+      var R = 8.5, g = 1.5, W = R + g, a = 25 * Math.PI / 180, u = P(Math.cos(a), Math.sin(a)), n = P(Math.sin(a), -Math.cos(a)), O = P(20, 22);
       function S(sv, t) { return P(O.x + sv * u.x + t * n.x, O.y + sv * u.y + t * n.y); }    // s along the slot, t across it
       function sm(x) { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); }
       function arcS(cs, ct, r, f0, f1) { var o = []; for (var i = 0; i <= 12; i++) { var f = f0 + (f1 - f0) * i / 12; o.push(S(cs + r * Math.cos(f), ct + r * Math.sin(f))); } return o; }
@@ -91,7 +91,7 @@
         if (T < 3) { sv = 22 + (sE - 22) * sm(T / 3); b = (115 - 20 * sm(T / 3)) * Math.PI / 180; name = 'cam pair'; }
         else { sv = sE; b = (95 + 35 * Math.sin(2 * Math.PI * Math.min(T - 3, 3) / 3)) * Math.PI / 180; name = 'revolute pair'; }
         c = S(sv, 0);
-        out = line([S(0, R), S(sE, R)].concat(arcS(sE, 0, R, Math.PI / 2, -Math.PI / 2))) + line([S(0, -R), S(sE + 14, -R)]) +
+        out = line([S(0, W), S(sE, W)].concat(arcS(sE, 0, W, Math.PI / 2, -Math.PI / 2), [S(0, -W)])) +   // walls one line width outside the pin, so the outlines just touch
               link(at(c, R, b), at(c, R + 22, b)) + '<circle cx="' + KD.f(c.x) + '" cy="' + KD.f(c.y) + '" r="' + R + '" fill="var(--card)" stroke="var(--fg)" stroke-width="1.5"/>' + cross(c) +
               (name === 'cam pair' ? slide(sv, R) : '') + turn(c, b);
       } else {                                                       // Fig. 3: D-shaped pin, slot narrowing at a rounded step
@@ -106,7 +106,7 @@
         var pin = function (x, y) { return P(c.x + x * X.x + y * Y.x, c.y + x * X.y + y * Y.y); };
         var d = [pin(-R, 0), pin(R, 0)]; for (var i = 1; i < 12; i++) d.push(pin(R * Math.cos(-Math.PI * i / 12), R * Math.sin(-Math.PI * i / 12)));
         var k0 = pin(-R, 0), k1 = pin(-R - 22 * 0.966, -22 * 0.259);  // the link, fixed to the pin at the end of its flat
-        out = line([S(0, R), S(sS, R)].concat(arcS(sS, 0, R, Math.PI / 2, 0), arcS(sN, -R / 2, R / 2, Math.PI / 2, -Math.PI / 2))) + line([S(0, -R), S(sN + 14, -R)]) +
+        out = line([S(0, W), S(sS, W)].concat(arcS(sS, 0, W, Math.PI / 2, Math.asin(g / W)), arcS(sN, (g - W) / 2, (g + W) / 2, Math.PI / 2, -Math.PI / 2), [S(0, -W)])) +
               link(k0, k1) + '<polygon points="' + d.map(KD.pt).join(' ') + '" fill="var(--card)" stroke="var(--fg)" stroke-width="1.5" stroke-linejoin="round"/>' + cross(c) +
               (rev ? '' : slide(sv, name === 'prismatic pair' ? 0 : R)) + (cam || rev ? turn(c, Math.atan2(k0.y - c.y, k0.x - c.x)) : '');
       }
